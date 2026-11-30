@@ -249,6 +249,16 @@ fn another_sessions_windows_make_no_stage_zero_window() {
 }
 
 #[test]
+fn the_restored_frame_is_trusted_except_across_a_display_change_or_into_full_screen() {
+    assert!(!Reason::LayoutDiffers.trusts_frame() && !Reason::FullScreen.trusts_frame());
+    for r in [Reason::Image, Reason::FreshInstall, Reason::SessionDiffers, Reason::ScaleDiffers] {
+        assert!(r.trusts_frame(), "{r:?}");
+        assert!(crate::ffi::cmux_launch_shell_trusts_frame(r as u8));
+    }
+    assert!(!crate::ffi::cmux_launch_shell_trusts_frame(Reason::FullScreen as u8));
+}
+
+#[test]
 fn only_the_front_window_is_planned() {
     let dir = store("front", 2200, 1440);
     let windows = [window("front", &format!("{BUILD}/front/7")), window("back", "x")];

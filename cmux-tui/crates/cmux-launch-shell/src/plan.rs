@@ -120,6 +120,13 @@ impl Reason {
     pub fn shows_bare(self) -> bool {
         matches!(self, Self::FreshInstall | Self::NoWindows)
     }
+
+    /// The real launch window may take the restored frame before its first commit when stage 0
+    /// makes no window: not across a display change (the saved frame may be off every screen) or
+    /// into full screen, where the real window places itself.
+    pub fn trusts_frame(self) -> bool {
+        !matches!(self, Self::LayoutDiffers | Self::FullScreen)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

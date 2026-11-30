@@ -205,6 +205,13 @@ pub extern "C" fn cmux_launch_shell_replays(kind: u8, showed_image: bool, mismat
     crate::replays(InputKind::from_u8(kind), showed_image, mismatch)
 }
 
+/// `Reason::trusts_frame` for a plan's `reason`: whether the real launch window takes the restored
+/// frame before its first commit when stage 0 makes no window.
+#[unsafe(no_mangle)]
+pub extern "C" fn cmux_launch_shell_trusts_frame(reason: u8) -> bool {
+    reason != Reason::LayoutDiffers as u8 && reason != Reason::FullScreen as u8
+}
+
 #[cfg(test)]
 #[path = "ffi_tests.rs"]
 mod tests;

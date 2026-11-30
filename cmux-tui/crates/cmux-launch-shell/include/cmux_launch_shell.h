@@ -67,6 +67,10 @@ uint8_t cmux_launch_shell_input_disposition(uint8_t kind, size_t held);
  * drags and scrolls only when stage 0 showed the saved image and there was no mismatch. */
 bool cmux_launch_shell_replays(uint8_t kind, bool showed_image, bool mismatch);
 
+/* Whether the real launch window takes the plan's restored frame before its first commit when
+ * stage 0 makes no window: not for reason 4 (layout differs) or 9 (full screen). */
+bool cmux_launch_shell_trusts_frame(uint8_t reason);
+
 /* The relaunch cover (src/relaunch_cover.rs, src/relaunch_cover_ffi.rs): an update's relaunch, or
  * a quit that keeps sessions, shows each window's last picture at its saved frame until its live
  * content is ready. Plans and steps cross as JSON; free every returned string with
