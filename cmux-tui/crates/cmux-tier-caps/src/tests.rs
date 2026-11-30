@@ -43,12 +43,23 @@ fn plan_ids_map_to_tiers() {
 
 #[test]
 fn table_matches_the_rfd() {
-    assert_eq!(caps(Tier::Plus), Caps { active_ram_mb: 128 * G, burst_ram_mb: 32 * G, machines: 10, disk_mb: 200 * G });
-    assert_eq!((caps(Tier::Pro).active_ram_mb, caps(Tier::Pro).machines, caps(Tier::Pro).disk_mb), (512 * G, 40, 500 * G));
-    assert_eq!((caps(Tier::Max).active_ram_mb, caps(Tier::Max).machines, caps(Tier::Max).disk_mb), (1024 * G, 100, 2048 * G));
+    assert_eq!(
+        caps(Tier::Plus),
+        Caps { active_ram_mb: 128 * G, burst_ram_mb: 32 * G, machines: 10, disk_mb: 200 * G }
+    );
+    assert_eq!(
+        (caps(Tier::Pro).active_ram_mb, caps(Tier::Pro).machines, caps(Tier::Pro).disk_mb),
+        (512 * G, 40, 500 * G)
+    );
+    assert_eq!(
+        (caps(Tier::Max).active_ram_mb, caps(Tier::Max).machines, caps(Tier::Max).disk_mb),
+        (1024 * G, 100, 2048 * G)
+    );
     for w in TABLE.windows(2) {
         let (a, b) = (w[0].1, w[1].1);
-        assert!(a.active_ram_mb < b.active_ram_mb && a.machines < b.machines && a.disk_mb < b.disk_mb);
+        assert!(
+            a.active_ram_mb < b.active_ram_mb && a.machines < b.machines && a.disk_mb < b.disk_mb
+        );
     }
 }
 
@@ -106,7 +117,10 @@ fn machine_cap_queues() {
     // A paused-to-disk machine frees a machine slot.
     let mut ms = ms;
     ms[0].state = State::PausedToDisk;
-    assert_eq!(decide(&req("a", "x", Tier::Plus, Kind::Agent, 2), &ms, big_pool()), Decision::Admit);
+    assert_eq!(
+        decide(&req("a", "x", Tier::Plus, Kind::Agent, 2), &ms, big_pool()),
+        Decision::Admit
+    );
 }
 
 #[test]
@@ -135,7 +149,8 @@ fn a_machine_bigger_than_the_plan_is_refused_naming_the_upgrade() {
 fn the_interactive_share_is_held_back_from_agents_even_when_paused() {
     let mut me = agent("a", "me", 64, State::PausedToDisk);
     me.kind = Kind::Interactive;
-    let mut ms: Vec<Machine> = (0..4).map(|i| agent("a", &i.to_string(), 16, State::Running)).collect();
+    let mut ms: Vec<Machine> =
+        (0..4).map(|i| agent("a", &i.to_string(), 16, State::Running)).collect();
     ms.push(me);
     // Plus: 128 GB; 64 kept for the person, 64 used by agents; 48 more is past cap and burst.
     let d = decide(&req("a", "x", Tier::Plus, Kind::Agent, 48), &ms, big_pool());
@@ -184,9 +199,10 @@ fn runaway_fan_out_of_50_cannot_starve_another_user() {
     assert_eq!(usage("hog", &machines).active_agents, 10);
     assert_eq!(q.queued_for("hog"), 40, "the rest wait, nothing fails");
     assert_eq!(q.queued_for("b"), 0);
-    for m in machines.iter_mut().filter(|m| m.user == "hog").take(5) {
-        m.state = State::Stopped;
-    }
+    // Five of the hog's finish and are deleted (a stopped one keeps its disk, which counts).
+    let done: Vec<String> =
+        machines.iter().filter(|m| m.user == "hog").take(5).map(|m| m.id.clone()).collect();
+    machines.retain(|m| !done.contains(&m.id));
     assert_eq!(q.drain(&mut machines, pool).len(), 5);
     assert_eq!(q.queued_for("hog"), 35);
 }
