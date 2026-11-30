@@ -42,6 +42,7 @@ import { LIT_OPACITY, threadMinimapLit } from "./lit.experiment";
 import { MARK_OPACITY, threadMinimapMark } from "./mark.experiment";
 import { threadMinimapWave } from "./wave.experiment";
 import { HoverWave, ZipperWave } from "./hoverWave";
+import { dropListOrigin, listOrigin } from "./listOrigin";
 import { RailRevealIntent } from "./railIntent";
 import { REST_REVEAL_SWITCH, threadMinimapReveal } from "./reveal.experiment";
 import { INCOMING_LOOK, threadMinimapIncoming } from "./incoming.experiment";
@@ -832,6 +833,7 @@ function ThreadMinimapView({
       railBrowsing.current = { sessionId: live.current.sessionId };
       // scroll-writer-ok: the prompt rail's own list, not the transcript.
       target.scrollTop += wheelPixels(event, target.clientHeight);
+      dropListOrigin(target);
     };
     node.addEventListener("wheel", wheel, { capture: true, passive: false });
     return () => node.removeEventListener("wheel", wheel, { capture: true });
@@ -1259,6 +1261,7 @@ function ThreadMinimapView({
         if (next !== scrolled) {
           // scroll-writer-ok: the prompt rail's own list, not the transcript.
           node.scrollTop = next;
+          dropListOrigin(node);
           listOffset.current = next;
           moved -= next - scrolled;
           scrolled = next;
@@ -1310,7 +1313,7 @@ function ThreadMinimapView({
       const over = live.current.hovered;
       const y = pointerY.current;
       if (over === undefined || y === undefined || scrub.current?.moved) return;
-      const under = Math.floor((y - node.getBoundingClientRect().top + node.scrollTop) / rowPitch);
+      const under = Math.floor((y - listOrigin(node)) / rowPitch);
       const index = Math.max(0, Math.min(live.current.turns.length - 1, under));
       if (index === over) return;
       setHovered(index);
@@ -1354,6 +1357,7 @@ function ThreadMinimapView({
       if (listOffset.current === 0) return;
       // scroll-writer-ok: the prompt rail's own list, not the transcript.
       node.scrollTop = 0;
+      dropListOrigin(node);
       listOffset.current = 0;
       setListTop(0);
       return;
@@ -1397,6 +1401,7 @@ function ThreadMinimapView({
       if (Math.abs(next - current) < 0.5) return;
       // scroll-writer-ok: the prompt rail's own list, not the transcript.
       node.scrollTop = next;
+      dropListOrigin(node);
       // railScrollTop keeps it inside the list's room, so the list takes it as is.
       listOffset.current = next;
       setListTop(next);
@@ -1599,7 +1604,7 @@ function ThreadMinimapView({
   const indexAt = (clientY: number) => {
     const node = list.current;
     if (!node) return 0;
-    const index = Math.floor((clientY - node.getBoundingClientRect().top + node.scrollTop) / rowPitch);
+    const index = Math.floor((clientY - listOrigin(node)) / rowPitch);
     return Math.max(0, Math.min(turns.length - 1, index));
   };
   /// Ends press `state` on `node` (watchPress: pointerup, or a release the page never heard).
@@ -1618,7 +1623,7 @@ function ThreadMinimapView({
   const fades = railFades(browsing ? undefined : onScreen, turns.length, height, listTop, rowPitch);
   const fadeReach = railFadeReach(turns.length, height, listTop, rowPitch);
   const inTickContent = (event: React.PointerEvent<HTMLElement>, node: HTMLElement) => {
-    const y = event.clientY - node.getBoundingClientRect().top + node.scrollTop;
+    const y = event.clientY - listOrigin(node);
     return y >= 0 && y < turns.length * rowPitch;
   };
   // If the pane can't fit the compact rail beside the transcript, keep the edge strip live and reveal the rail over the text only while strip, rail, card or focus holds it open.
